@@ -1,0 +1,5 @@
+# Add any custom image filenames here (one per line)
+# Files named photo1.png through photo200.png are detected automatically
+# Example:
+# mybanner.jpg
+# airport_ad.png

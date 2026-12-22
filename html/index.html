@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:#000; }
+#wrap { width:100%; height:100%; position:relative; overflow:hidden; }
+.slide {
+  position:absolute; inset:0;
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  opacity:0;
+  transition: opacity var(--spd) ease;
+}
+.slide.active { opacity:1; }
+#dots {
+  position:absolute; bottom:12px; left:50%;
+  transform:translateX(-50%);
+  display:flex; gap:7px; z-index:10;
+}
+.dot { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.35); transition:all .3s; }
+.dot.active { background:#fff; transform:scale(1.3); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="slides"></div>
+  <div id="dots"></div>
+</div>
+<script>
+const params   = new URLSearchParams(location.search);
+const photos   = (params.get('photos') || '').split('|').filter(Boolean);
+const interval = parseInt(params.get('interval')) || 4000;
+const speed    = parseInt(params.get('speed'))    || 800;
+
+document.documentElement.style.setProperty('--spd', (speed/1000).toFixed(2)+'s');
+
+const slidesEl = document.getElementById('slides');
+const dotsEl   = document.getElementById('dots');
+
+if (!photos.length) {
+  slidesEl.innerHTML = '<div style="width:100%;height:100%;background:#111;display:flex;align-items:center;justify-content:center;color:#555;font-size:20px;font-family:sans-serif">No Photos</div>';
+} else {
+  photos.forEach((url, i) => {
+    const s = document.createElement('div');
+    s.className = 'slide' + (i === 0 ? ' active' : '');
+    s.style.backgroundImage = 'url("' + encodeURI(url) + '")';
+    slidesEl.appendChild(s);
+    if (photos.length > 1) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === 0 ? ' active' : '');
+      dotsEl.appendChild(d);
+    }
+  });
+
+  if (photos.length > 1) {
+    let cur = 0;
+    setInterval(() => {
+      const slides = slidesEl.querySelectorAll('.slide');
+      const dots   = dotsEl.querySelectorAll('.dot');
+      slides[cur].classList.remove('active');
+      if (dots[cur]) dots[cur].classList.remove('active');
+      cur = (cur + 1) % photos.length;
+      slides[cur].classList.add('active');
+      if (dots[cur]) dots[cur].classList.add('active');
+    }, interval);
+  }
+}
+</script>
+</body>
+</html>

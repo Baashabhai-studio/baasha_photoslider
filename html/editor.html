@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;}
+body{width:100vw;height:100vh;background:transparent;font-family:'Segoe UI',sans-serif;overflow:hidden;}
+#app{display:none;position:fixed;inset:0;pointer-events:none;}
+#app.visible{display:block;}
+#panel{
+  position:absolute;top:50px;right:25px;width:320px;
+  background:rgba(9,11,17,0.97);border:1px solid rgba(255,255,255,0.09);
+  border-radius:16px;overflow:hidden;pointer-events:all;
+  box-shadow:0 24px 64px rgba(0,0,0,0.85);
+  display:flex;flex-direction:column;max-height:92vh;
+}
+#titlebar{
+  background:rgba(255,255,255,0.03);padding:11px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:move;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;
+}
+#titlebar-left{display:flex;align-items:center;gap:8px;}
+#brandLogo{height:22px;width:auto;display:block;pointer-events:none;}
+#titlebar span{font-size:11px;font-weight:700;letter-spacing:2px;color:#999;text-transform:uppercase;}
+.role-badge{white-space:nowrap;font-size:9px;padding:2px 8px;border-radius:4px;font-weight:700;letter-spacing:1px;}
+#closeBtn{background:rgba(239,68,68,0.25);border:none;color:#fca5a5;width:22px;height:22px;border-radius:5px;cursor:pointer;font-size:13px;line-height:1;flex-shrink:0;}
+#closeBtn:hover{background:rgba(239,68,68,0.75);color:#fff;}
+#tabs{display:flex;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;}
+.tab{flex:1;padding:9px 2px;text-align:center;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:#555;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab:hover{color:#aaa;}
+.tab.active{color:#fff;border-bottom-color:#3b82f6;}
+.page{display:none;padding:13px;overflow-y:auto;}
+.page.active{display:flex;flex-direction:column;}
+.page::-webkit-scrollbar{width:3px;}
+.page::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);}
+.sec{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#444;margin:10px 0 7px;flex-shrink:0;}
+.sec:first-child{margin-top:0;}
+.btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#ccc;padding:6px 10px;border-radius:7px;font-size:11px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn:hover{background:rgba(255,255,255,0.13);color:#fff;}
+.btn:active{transform:scale(0.95);}
+.btn-blue  {background:rgba(59,130,246,0.2);border-color:rgba(59,130,246,0.4);color:#93c5fd;}
+.btn-blue:hover  {background:rgba(59,130,246,0.45);color:#fff;}
+.btn-red   {background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.4);color:#fca5a5;}
+.btn-red:hover   {background:rgba(239,68,68,0.45);color:#fff;}
+.btn-green {background:rgba(34,197,94,0.2);border-color:rgba(34,197,94,0.4);color:#86efac;}
+.btn-green:hover {background:rgba(34,197,94,0.45);color:#fff;}
+.btn-amber {background:rgba(251,146,60,0.2);border-color:rgba(251,146,60,0.4);color:#fdba74;}
+.btn-amber:hover {background:rgba(251,146,60,0.45);color:#fff;}
+.btn-purple{background:rgba(139,92,246,0.2);border-color:rgba(139,92,246,0.4);color:#c4b5fd;}
+.btn-purple:hover{background:rgba(139,92,246,0.45);color:#fff;}
+.btn-locked{background:rgba(239,68,68,0.3)!important;border-color:rgba(239,68,68,0.6)!important;color:#fca5a5!important;}
+.row{display:flex;gap:5px;margin-bottom:5px;align-items:center;flex-shrink:0;}
+.lbl{font-size:10px;color:#666;width:72px;flex-shrink:0;}
+.ab{width:28px;height:26px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;padding:0;}
+.dim-wrap{margin-left:auto;display:flex;align-items:center;gap:4px;}
+.dim-input{background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.2);color:#4ade80;font-size:11px;font-family:monospace;width:52px;padding:3px 6px;border-radius:5px;text-align:right;outline:none;cursor:text;user-select:text;}
+.dim-input:focus{border-color:rgba(74,222,128,0.6);}
+.dim-unit{font-size:10px;color:#4ade80;}
+.step-pills{display:flex;gap:3px;flex-wrap:wrap;}
+.step-pill{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#888;padding:3px 7px;border-radius:5px;font-size:10px;cursor:pointer;transition:all .15s;}
+.step-pill:hover{color:#fff;}
+.step-pill.active{background:rgba(59,130,246,0.35);border-color:rgba(59,130,246,0.6);color:#fff;}
+hr{border:none;border-top:1px solid rgba(255,255,255,0.06);margin:9px 0;flex-shrink:0;}
+.txt-input{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;padding:7px 10px;border-radius:7px;font-size:11px;outline:none;user-select:text;}
+.txt-input:focus{border-color:rgba(59,130,246,0.5);}
+.slider-row{margin-bottom:8px;flex-shrink:0;}
+.slider-lbl{display:flex;justify-content:space-between;font-size:10px;color:#666;margin-bottom:4px;}
+.slider-lbl span{color:#4ade80;font-family:monospace;}
+input[type=range]{width:100%;accent-color:#3b82f6;cursor:pointer;}
+/* Screen list */
+.si{display:flex;align-items:center;gap:7px;padding:8px 9px;border-radius:8px;margin-bottom:3px;background:rgba(255,255,255,0.03);border:1px solid transparent;flex-shrink:0;}
+.si:hover{background:rgba(255,255,255,0.07);}
+.si-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.si-dot.on{background:#4ade80;} .si-dot.off{background:#555;}
+.si-info{flex:1;overflow:hidden;}
+.si-name{font-size:11px;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.si-sub{font-size:9px;color:#555;margin-top:1px;}
+.si-actions{display:flex;gap:3px;flex-shrink:0;}
+.si-btn{font-size:11px;padding:3px 6px;border-radius:5px;cursor:pointer;background:transparent;border:none;transition:all .15s;}
+.si-edit{color:#60a5fa;} .si-edit:hover{background:rgba(59,130,246,0.2);}
+.si-tog {color:#4ade80;} .si-tog:hover {background:rgba(34,197,94,0.2);}
+.si-del {color:#f87171;} .si-del:hover {background:rgba(239,68,68,0.2);}
+.empty{text-align:center;color:#444;font-size:11px;padding:22px 10px;line-height:1.8;}
+.cat-filter{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;flex-shrink:0;}
+.cat-pill{font-size:9px;padding:3px 8px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#888;}
+.cat-pill:hover{color:#fff;}
+.cat-pill.active{background:rgba(59,130,246,0.3);border-color:rgba(59,130,246,0.5);color:#fff;}
+/* Photo grid */
+.search-box{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;padding:6px 10px;border-radius:7px;font-size:11px;outline:none;margin-bottom:8px;user-select:text;flex-shrink:0;}
+.search-box:focus{border-color:rgba(59,130,246,0.5);}
+.search-box::placeholder{color:#555;}
+.img-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow-y:auto;flex:1;min-height:0;margin-bottom:6px;}
+.img-grid::-webkit-scrollbar{width:3px;}
+.img-grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);}
+.img-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;background:rgba(255,255,255,0.04);border:1px solid transparent;cursor:pointer;transition:all .15s;}
+.img-item:hover{background:rgba(255,255,255,0.08);}
+.img-item.selected{background:rgba(59,130,246,0.2);border-color:rgba(59,130,246,0.4);}
+.img-check{width:14px;height:14px;border-radius:3px;border:1px solid rgba(255,255,255,0.2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:transparent;}
+.img-item.selected .img-check{background:#3b82f6;border-color:#3b82f6;color:#fff;}
+.img-name{font-size:10px;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.img-item.selected .img-name{color:#fff;}
+/* Roles */
+.player-item{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:8px;margin-bottom:3px;background:rgba(255,255,255,0.03);flex-shrink:0;}
+.player-name{font-size:11px;color:#ccc;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.role-select{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;padding:3px 6px;border-radius:5px;font-size:10px;outline:none;cursor:pointer;}
+.license-box{background:rgba(0,0,0,0.3);border:1px solid rgba(74,222,128,0.2);border-radius:7px;padding:8px 10px;font-size:10px;font-family:monospace;color:#4ade80;word-break:break-all;user-select:text;margin-top:6px;}
+/* Confirm dialog */
+#confirmBox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9998;align-items:center;justify-content:center;}
+#confirmBox.show{display:flex;}
+#confirmInner{background:rgba(12,15,22,0.99);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;width:260px;text-align:center;pointer-events:all;}
+#confirmMsg{font-size:12px;color:#ccc;margin-bottom:14px;line-height:1.6;}
+#confirmBtns{display:flex;gap:8px;justify-content:center;}
+/* Toast */
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%) translateY(10px);background:rgba(9,11,17,0.97);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:9px 18px;font-size:11px;color:#fff;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:9999;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.success{border-color:rgba(34,197,94,0.5);color:#4ade80;}
+#toast.error  {border-color:rgba(239,68,68,0.5); color:#f87171;}
+#toast.info   {border-color:rgba(59,130,246,0.5); color:#93c5fd;}
+#toast.warning{border-color:rgba(251,146,60,0.5); color:#fdba74;}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="panel">
+  <div id="titlebar">
+    <div id="titlebar-left">
+      <img id="brandLogo" src="img/logo.png" alt="Baasha Bhai Studio">
+      <span>Screen Editor</span>
+      <div id="roleBadge" class="role-badge" style="display:none"></div>
+    </div>
+    <button id="closeBtn" onclick="closePanel()">✕</button>
+  </div>
+  <div id="tabs">
+    <div class="tab active" id="tb-screens"  onclick="switchTab('screens')">📋 Screens</div>
+    <div class="tab"        id="tb-edit"     onclick="switchTab('edit')">✏️ Edit</div>
+    <div class="tab"        id="tb-photos"   onclick="switchTab('photos')">🖼 Photos</div>
+    <div class="tab"        id="tb-settings" onclick="switchTab('settings')">⚙️</div>
+    <div class="tab"        id="tb-roles"    onclick="switchTab('roles')" style="display:none">👥</div>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="page active" id="tab-screens">
+    <div id="catFilter" class="cat-filter">
+      <div class="cat-pill active" onclick="filterCat('',this)">All</div>
+    </div>
+    <div id="screenList" style="flex:1;overflow-y:auto;min-height:0;">
+      <div class="empty">No screens yet.<br>Press ➕ to get started!</div>
+    </div>
+    <hr>
+    <button class="btn btn-blue" style="width:100%;flex-shrink:0" id="spawnBtn" onclick="spawnNew()">➕ Spawn New Screen</button>
+  </div>
+
+  <!-- EDIT -->
+  <div class="page" id="tab-edit">
+    <div id="lockedBanner" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:7px 10px;font-size:10px;color:#fca5a5;text-align:center;margin-bottom:10px;flex-shrink:0">
+      🔒 Preview Mode — screen locked in place
+    </div>
+    <div class="sec">Move</div>
+    <div class="row"><span class="lbl">Forward/Back</span>
+      <button class="btn ab" onclick="mv('forward')">▲</button>
+      <button class="btn ab" onclick="mv('backward')">▼</button>
+    </div>
+    <div class="row"><span class="lbl">Left / Right</span>
+      <button class="btn ab" onclick="mv('left')">◄</button>
+      <button class="btn ab" onclick="mv('right')">►</button>
+    </div>
+    <div class="row"><span class="lbl">Up / Down</span>
+      <button class="btn ab" onclick="mv('up')">▲</button>
+      <button class="btn ab" onclick="mv('down')">▼</button>
+    </div>
+    <div class="row"><span class="lbl">Step</span>
+      <div class="step-pills">
+        <div class="step-pill"        onclick="setStep(0.05,this)">5cm</div>
+        <div class="step-pill active" onclick="setStep(0.1,this)">10cm</div>
+        <div class="step-pill"        onclick="setStep(0.5,this)">50cm</div>
+        <div class="step-pill"        onclick="setStep(1.0,this)">1m</div>
+      </div>
+    </div>
+    <hr>
+    <div class="sec">Rotate</div>
+    <div class="row" style="flex-wrap:wrap;gap:4px">
+      <button class="btn" onclick="rot('l5')">↺ 5°</button>
+      <button class="btn" onclick="rot('r5')">↻ 5°</button>
+      <button class="btn" onclick="rot('l45')">↺ 45°</button>
+      <button class="btn" onclick="rot('r45')">↻ 45°</button>
+      <button class="btn btn-amber" onclick="rot('flip')">↕ Flip</button>
+    </div>
+    <hr>
+    <div class="sec">Scale</div>
+    <div class="row"><span class="lbl">Width</span>
+      <button class="btn ab" onclick="scl('w-')">－</button>
+      <button class="btn ab" onclick="scl('w+')">＋</button>
+      <div class="dim-wrap">
+        <input class="dim-input" id="wInput" value="7.00" onchange="setDim('w',this.value)" onclick="this.select()">
+        <span class="dim-unit">m</span>
+      </div>
+    </div>
+    <div class="row"><span class="lbl">Height</span>
+      <button class="btn ab" onclick="scl('h-')">－</button>
+      <button class="btn ab" onclick="scl('h+')">＋</button>
+      <div class="dim-wrap">
+        <input class="dim-input" id="hInput" value="4.00" onchange="setDim('h',this.value)" onclick="this.select()">
+        <span class="dim-unit">m</span>
+      </div>
+    </div>
+    <hr>
+    <div class="row" style="gap:6px">
+      <button class="btn btn-purple" id="lockBtn" style="flex:1" onclick="toggleLock()">🔓 Preview Lock</button>
+      <button class="btn btn-green"  style="flex:1" onclick="saveScreen()">💾 Save</button>
+      <button class="btn btn-red"    style="width:52px" onclick="deleteScreen()">🗑</button>
+    </div>
+  </div>
+
+  <!-- PHOTOS -->
+  <div class="page" id="tab-photos">
+    <div class="sec">Images in html/images/ <small id="imgCount" style="color:#555;font-size:9px;text-transform:none;letter-spacing:0;font-weight:400"></small></div>
+    <div style="font-size:10px;color:#555;margin-bottom:8px;line-height:1.6;flex-shrink:0">
+      Drop images into <code style="color:#4ade80">html/images/</code> and restart.<br>
+      Any name works — jpg, png, webp all supported.
+    </div>
+    <input class="search-box" id="imgSearch" placeholder="🔍 Search images by name..." oninput="renderImgGrid()">
+    <div id="imgGrid" class="img-grid">
+      <div class="empty" style="grid-column:1/-1">Loading...</div>
+    </div>
+    <div class="row" style="flex-shrink:0;margin-bottom:0">
+      <button class="btn" style="flex:1;font-size:10px" onclick="selectAll()">✅ All</button>
+      <button class="btn" style="flex:1;font-size:10px" onclick="selectNone()">⬜ None</button>
+      <span id="selCount" style="font-size:10px;color:#4ade80;margin-left:6px;font-family:monospace;flex-shrink:0">0 sel</span>
+    </div>
+    <hr>
+    <div class="slider-row">
+      <div class="slider-lbl"><span>Slide interval</span><span id="intervalVal">4s</span></div>
+      <input type="range" min="1" max="30" value="4" id="intervalSlider"
+        oninput="document.getElementById('intervalVal').textContent=this.value+'s'"
+        onchange="send('setInterval',{value:this.value*1000})">
+    </div>
+    <button class="btn btn-green" style="width:100%;flex-shrink:0" onclick="applyPhotos()">✅ Apply & Preview</button>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="tab-settings">
+    <div class="sec">Screen Name</div>
+    <input class="txt-input" id="nameInput" type="text" placeholder="Screen name..." value="Screen 1" style="margin-bottom:10px">
+    <div class="sec">Category / Tag</div>
+    <input class="txt-input" id="categoryInput" type="text" placeholder="e.g. Airport, Downtown..." style="margin-bottom:10px">
+    <div class="sec">Load Distance</div>
+    <div class="slider-row">
+      <div class="slider-lbl"><span>Visible from</span><span id="distVal">80m</span></div>
+      <input type="range" min="10" max="300" value="80" id="distSlider"
+        oninput="document.getElementById('distVal').textContent=this.value+'m'"
+        onchange="send('setLoadDist',{value:parseInt(this.value)})">
+    </div>
+    <hr>
+    <div class="sec">My License Key</div>
+    <button class="btn" style="width:100%;font-size:10px" onclick="send('getMyLicense')">🔑 Show & Copy My License</button>
+    <div id="myLicense" style="display:none" class="license-box"></div>
+    <hr>
+    <button class="btn btn-green" style="width:100%;flex-shrink:0" onclick="saveScreen()">💾 Save Settings</button>
+  </div>
+
+  <!-- ROLES -->
+  <div class="page" id="tab-roles">
+    <div class="sec">Online Players</div>
+    <div id="onlineList" style="flex:1;overflow-y:auto;min-height:0"><div class="empty">Loading...</div></div>
+    <hr>
+    <div class="sec">Saved Roles</div>
+    <div id="savedRoles" style="max-height:120px;overflow-y:auto;flex-shrink:0"></div>
+    <hr>
+    <button class="btn btn-blue" style="width:100%;flex-shrink:0" onclick="refreshRoles()">🔄 Refresh</button>
+  </div>
+</div>
+</div>
+
+<!-- Custom confirm dialog (avoids NUI focus issues) -->
+<div id="confirmBox">
+  <div id="confirmInner">
+    <div id="confirmMsg"></div>
+    <div id="confirmBtns">
+      <button class="btn btn-red"   onclick="confirmResolve(true)" style="padding:7px 18px">Delete</button>
+      <button class="btn"           onclick="confirmResolve(false)" style="padding:7px 18px">Cancel</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────
+let moveStep       = 0.1;
+let currentId      = null;
+let selectedPhotos = [];
+let allImages      = [];
+let allScreens     = [];
+let currentCat     = '';
+let myAuth         = {role:null, level:0};
+let isLocked       = false;
+let confirmCb      = null;
+let EDITOR_HAS_SCREEN = false;
+
+const IN_GAME = typeof window.GetParentResourceName === 'function';
+const RES = IN_GAME ? GetParentResourceName() : 'baasha_photoslider';
+
+// Escape text for HTML, and values for inline onclick="..." handlers
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function jsArg(v){ return esc(JSON.stringify(v==null?'':v)); }
+
+const ROLE_COLORS = {superadmin:'#f59e0b',admin:'#3b82f6',moderator:'#8b5cf6',viewer:'#6b7280'};
+const ROLE_LABELS = {superadmin:'Super Admin',admin:'Admin',moderator:'Moderator',viewer:'Viewer'};
+
+// ── Custom confirm (no native confirm = no NUI issue) ─────────
+function showConfirm(msg) {
+  return new Promise(resolve => {
+    confirmCb = resolve;
+    document.getElementById('confirmMsg').textContent = msg;
+    document.getElementById('confirmBox').classList.add('show');
+  });
+}
+function confirmResolve(val) {
+  document.getElementById('confirmBox').classList.remove('show');
+  if (confirmCb) { confirmCb(val); confirmCb = null; }
+}
+
+// ── Send to Lua ───────────────────────────────────────────────
+function send(action, data) {
+  if(!IN_GAME) return Promise.resolve({ok:false});
+  return fetch('https://'+RES+'/'+action, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(data||{})
+  }).then(r=>r.json()).catch(()=>({ok:false}));
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+function switchTab(name) {
+  ['screens','edit','photos','settings','roles'].forEach(t=>{
+    const p=document.getElementById('tab-'+t);
+    const b=document.getElementById('tb-'+t);
+    if(p) p.classList.toggle('active', t===name);
+    if(b) b.classList.toggle('active',  t===name);
+  });
+  if(name==='roles')  refreshRoles();
+  if(name==='photos') renderImgGrid();
+}
+
+// ── Controls ──────────────────────────────────────────────────
+function mv(d)  { send('move',  {detail:d, step:moveStep}); }
+function rot(d) { send('rotate',{detail:d}); }
+function scl(d) { send('scale', {detail:d}); }
+
+function setStep(v,el){
+  moveStep=v;
+  document.querySelectorAll('.step-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setDim(axis, val){
+  const v=parseFloat(val);
+  if(!isNaN(v) && v>=0.5) send('setDim',{axis,value:v});
+}
+
+// ── Preview lock ──────────────────────────────────────────────
+function toggleLock(){
+  send('toggleLock').then(r=>{
+    isLocked=r.locked;
+    const btn=document.getElementById('lockBtn');
+    const ban=document.getElementById('lockedBanner');
+    if(isLocked){ btn.textContent='🔒 Unlock'; btn.classList.add('btn-locked'); ban.style.display='block'; }
+    else         { btn.textContent='🔓 Preview Lock'; btn.classList.remove('btn-locked'); ban.style.display='none'; }
+  });
+}
+
+// ── Spawn ─────────────────────────────────────────────────────
+function spawnNew(){
+  currentId=null; isLocked=false;
+  selectedPhotos=[...allImages];
+  document.getElementById('nameInput').value='Screen '+(allScreens.length+1);
+  document.getElementById('categoryInput').value='';
+  document.getElementById('lockBtn').textContent='🔓 Preview Lock';
+  document.getElementById('lockBtn').classList.remove('btn-locked');
+  document.getElementById('lockedBanner').style.display='none';
+  document.getElementById('distSlider').value=80;
+  document.getElementById('distVal').textContent='80m';
+  send('spawn').then(r=>{
+    if(r.ok){ switchTab('edit'); showToast('✅ Screen spawned in front of you','success'); }
+    else    { showToast('⛔ '+(r.reason||'Spawn failed'),'error'); EDITOR_HAS_SCREEN=false; }
+  });
+}
+
+// ── Edit existing ─────────────────────────────────────────────
+function editScreen(id){
+  send('editExisting',{id}).then(r=>{
+    if(!r.ok){ showToast(r.reason==='noperm'?'⛔ No permission':'❌ Failed to load','error'); return; }
+    currentId=id; isLocked=false;
+    document.getElementById('lockBtn').textContent='🔓 Preview Lock';
+    document.getElementById('lockBtn').classList.remove('btn-locked');
+    document.getElementById('lockedBanner').style.display='none';
+    const s=allScreens.find(x=>x.id===id);
+    if(s){
+      document.getElementById('nameInput').value=s.label||'Screen';
+      document.getElementById('categoryInput').value=s.category||'';
+      selectedPhotos=s.photos?[...s.photos]:[...allImages];
+    }
+    renderImgGrid();
+    switchTab('edit');
+  });
+}
+
+// ── Save ──────────────────────────────────────────────────────
+function saveScreen(){
+  const label   =document.getElementById('nameInput').value||'Screen';
+  const category=document.getElementById('categoryInput').value||'';
+  if(!currentId || !EDITOR_HAS_SCREEN){ showToast('Spawn or edit a screen first','warning'); return; }
+  send('saveScreen',{label,category,id:currentId,photos:selectedPhotos})
+    .then(r=>{ if(!r.ok) showToast('❌ '+(r.reason||'Save failed'),'error'); });
+}
+
+// ── Delete ────────────────────────────────────────────────────
+function deleteScreen(){
+  const id = currentId;
+  showConfirm('Delete this screen permanently?').then(yes=>{
+    if(!yes) return;
+    if(id && allScreens.some(x=>x.id===id)){ send('deleteScreen',{id}); }
+    else  { send('remove'); }
+    currentId=null; EDITOR_HAS_SCREEN=false;
+    switchTab('screens');
+  });
+}
+
+function quickDelete(id, e){
+  e.stopPropagation();
+  showConfirm('Delete this screen permanently?').then(yes=>{
+    if(!yes) return;
+    send('deleteScreen',{id});
+    if(id===currentId){ currentId=null; EDITOR_HAS_SCREEN=false; }
+  });
+}
+
+function quickToggle(id, e){
+  e.stopPropagation();
+  send('toggleScreen',{id});
+}
+
+// ── Photo grid ────────────────────────────────────────────────
+function renderImgGrid(){
+  const search = (document.getElementById('imgSearch').value||'').toLowerCase().trim();
+  const el     = document.getElementById('imgGrid');
+  const filtered = search ? allImages.filter(n=>n.toLowerCase().includes(search)) : allImages;
+
+  if(!allImages.length){
+    el.innerHTML='<div class="empty" style="grid-column:1/-1">No images found.<br>Add files to <code style="color:#4ade80">html/images/</code><br>then restart resource.</div>';
+    document.getElementById('imgCount').textContent='';
+    document.getElementById('selCount').textContent='0 sel';
+    return;
+  }
+  document.getElementById('imgCount').textContent='('+allImages.length+' found)';
+  if(!filtered.length){
+    el.innerHTML='<div class="empty" style="grid-column:1/-1">No images match "'+esc(search)+'"</div>';
+    return;
+  }
+  el.innerHTML=filtered.map(name=>{
+    const sel=selectedPhotos.includes(name);
+    return `<div class="img-item${sel?' selected':''}" onclick="toggleImg(${jsArg(name)},this)">
+      <div class="img-check">${sel?'✓':''}</div>
+      <div class="img-name" title="${esc(name)}">${esc(name)}</div>
+    </div>`;
+  }).join('');
+  updateSelCount();
+}
+
+function toggleImg(name, el){
+  const idx=selectedPhotos.indexOf(name);
+  if(idx>-1){ selectedPhotos.splice(idx,1); el.classList.remove('selected'); el.querySelector('.img-check').textContent=''; }
+  else       { selectedPhotos.push(name);   el.classList.add('selected');    el.querySelector('.img-check').textContent='✓'; }
+  updateSelCount();
+}
+
+function selectAll() { selectedPhotos=[...allImages]; renderImgGrid(); }
+function selectNone(){ selectedPhotos=[];              renderImgGrid(); }
+function updateSelCount(){ document.getElementById('selCount').textContent=selectedPhotos.length+' sel'; }
+
+function applyPhotos(){
+  if(!selectedPhotos.length){ showToast('Select at least 1 photo','error'); return; }
+  if(!EDITOR_HAS_SCREEN){ showToast('Spawn or edit a screen first','warning'); return; }
+  send('setPhotos',{photos:selectedPhotos});
+  showToast('✅ Photos applied — preview updated','success');
+}
+
+// ── Screen list ───────────────────────────────────────────────
+function filterCat(cat,el){
+  currentCat=cat;
+  document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderScreenList();
+}
+
+function renderScreenList(){
+  const el=document.getElementById('screenList');
+  const list=currentCat?allScreens.filter(s=>s.category===currentCat):allScreens;
+  if(!list.length){ el.innerHTML='<div class="empty">No screens yet.<br>Press ➕ to get started!</div>'; return; }
+  el.innerHTML=list.map(s=>`
+    <div class="si">
+      <div class="si-dot ${s.enabled?'on':'off'}"></div>
+      <div class="si-info">
+        <div class="si-name">${esc(s.label||'Screen')}</div>
+        <div class="si-sub">${esc(s.ownerName||'Unknown')}${s.category?' · '+esc(s.category):''} · ${(s.photos||[]).length} photo(s)</div>
+      </div>
+      <div class="si-actions">
+        <button class="si-btn si-edit" onclick="editScreen(${jsArg(s.id)})" title="Edit">✏️</button>
+        <button class="si-btn si-tog"  onclick="quickToggle(${jsArg(s.id)},event)" title="${s.enabled?'Disable':'Enable'}">${s.enabled?'🟢':'⭕'}</button>
+        <button class="si-btn si-del"  onclick="quickDelete(${jsArg(s.id)},event)" title="Delete">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function updateCatFilter(){
+  const cats=[...new Set(allScreens.map(s=>s.category).filter(Boolean))];
+  document.getElementById('catFilter').innerHTML=
+    `<div class="cat-pill ${currentCat===''?'active':''}" onclick="filterCat('',this)">All</div>`
+    +cats.map(c=>`<div class="cat-pill ${currentCat===c?'active':''}" onclick="filterCat(${jsArg(c)},this)">${esc(c)}</div>`).join('');
+}
+
+// ── Roles ─────────────────────────────────────────────────────
+function refreshRoles(){
+  send('getRoles');
+  document.getElementById('onlineList').innerHTML='<div class="empty">Loading...</div>';
+}
+
+function renderRoles(data){
+  const onEl=document.getElementById('onlineList');
+  const svEl=document.getElementById('savedRoles');
+  onEl.innerHTML=(!data.online||!data.online.length)?'<div class="empty">No players online.</div>'
+    :data.online.map(p=>`<div class="player-item">
+      <div class="player-name">${esc(p.name)}${p.role?` <span class="role-badge" style="background:${ROLE_COLORS[p.role]||'#555'}22;color:${ROLE_COLORS[p.role]||'#aaa'};border:1px solid ${ROLE_COLORS[p.role]||'#555'}55;margin-left:4px">${esc(ROLE_LABELS[p.role]||p.role)}</span>`:''}</div>
+      <select class="role-select" onchange="send('assignRole',{license:${jsArg(p.license)},name:${jsArg(p.name)},role:this.value})">
+        <option value="none">None</option>
+        <option value="viewer"    ${p.role==='viewer'   ?'selected':''}>Viewer</option>
+        <option value="moderator" ${p.role==='moderator'?'selected':''}>Moderator</option>
+        <option value="admin"     ${p.role==='admin'    ?'selected':''}>Admin</option>
+        ${myAuth.role==='superadmin'?`<option value="superadmin" ${p.role==='superadmin'?'selected':''}>Super Admin</option>`:''}
+      </select></div>`).join('');
+  svEl.innerHTML=(!data.saved||!data.saved.length)?'<div class="empty" style="padding:8px">No saved roles.</div>'
+    :data.saved.map(r=>`<div class="player-item">
+      <div class="player-name" style="font-size:10px">${esc(r.name||'Unknown')}</div>
+      <span class="role-badge" style="background:${ROLE_COLORS[r.role]||'#555'}22;color:${ROLE_COLORS[r.role]||'#aaa'};border:1px solid ${ROLE_COLORS[r.role]||'#555'}55">${esc(ROLE_LABELS[r.role]||r.role)}</span>
+      <button class="btn btn-red" style="padding:2px 6px;font-size:10px;margin-left:auto" onclick="send('assignRole',{license:${jsArg(r.license)},name:${jsArg(r.name||'')},role:'none'})">✕</button>
+    </div>`).join('');
+}
+
+// ── Close ─────────────────────────────────────────────────────
+function closePanel(){ send('closeEditor'); document.getElementById('app').classList.remove('visible'); }
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg,kind){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show '+(kind||'');
+  clearTimeout(window._tt); window._tt=setTimeout(()=>t.className='',3200);
+}
+
+// ── Draggable ─────────────────────────────────────────────────
+const panel=document.getElementById('panel');
+let drag=false,ox=0,oy=0;
+document.getElementById('titlebar').addEventListener('mousedown',e=>{
+  if(e.target.id==='closeBtn') return;
+  drag=true; ox=e.clientX-panel.offsetLeft; oy=e.clientY-panel.offsetTop;
+});
+document.addEventListener('mousemove',e=>{
+  if(!drag) return;
+  panel.style.left=Math.max(0,Math.min(window.innerWidth-panel.offsetWidth,e.clientX-ox))+'px';
+  panel.style.top =Math.max(0,Math.min(window.innerHeight-panel.offsetHeight,e.clientY-oy))+'px';
+  panel.style.right='auto';
+});
+document.addEventListener('mouseup',()=>drag=false);
+
+
+// ── Messages from Lua ─────────────────────────────────────────
+window.addEventListener('message',e=>{
+  const d=e.data;
+  if(d.type==='toggle'){
+    document.getElementById('app').classList.toggle('visible',d.show);
+    if(d.show && d.auth) updateAuth(d.auth);
+  }
+  if(d.type==='setAuth')     updateAuth(d.auth);
+  if(d.type==='screenList'){
+    allScreens=d.screens||[];
+    updateCatFilter();
+    renderScreenList();
+  }
+  if(d.type==='imageList'){
+    allImages=d.images||[];
+    renderImgGrid();
+  }
+  if(d.type==='setPhotos'){
+    selectedPhotos=d.photos||[];
+    renderImgGrid();
+  }
+  if(d.type==='dims'){
+    document.getElementById('wInput').value=parseFloat(d.w).toFixed(2);
+    document.getElementById('hInput').value=parseFloat(d.h).toFixed(2);
+  }
+  if(d.type==='setEditId'){
+    currentId=d.id;
+    EDITOR_HAS_SCREEN=!!d.id;
+  }
+  if(d.type==='settings'){
+    const iv=Math.round((d.interval||4000)/1000);
+    document.getElementById('intervalSlider').value=iv;
+    document.getElementById('intervalVal').textContent=iv+'s';
+    const ld=d.loadDist||80;
+    document.getElementById('distSlider').value=ld;
+    document.getElementById('distVal').textContent=ld+'m';
+  }
+  if(d.type==='receiveRoles') renderRoles(d.data||{});
+  if(d.type==='notify')       showToast(d.msg, d.kind);
+  if(d.type==='showLicense'){
+    const box=document.getElementById('myLicense');
+    box.textContent=d.license; box.style.display='block';
+    copyText(d.license);
+    switchTab('settings');
+  }
+});
+
+function copyText(text){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  showToast(ok?'🔑 License copied!':'🔑 Select the license text to copy it', ok?'success':'info');
+}
+
+// ESC closes (the game does not get keys while the editor has focus)
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  if(document.getElementById('confirmBox').classList.contains('show')){ confirmResolve(false); return; }
+  if(document.getElementById('app').classList.contains('visible')) closePanel();
+});
+
+function updateAuth(auth){
+  myAuth=auth||{role:null,level:0};
+  const badge=document.getElementById('roleBadge');
+  if(myAuth.role){
+    const c=ROLE_COLORS[myAuth.role]||'#555';
+    badge.style.display='inline-block';
+    badge.textContent=ROLE_LABELS[myAuth.role]||myAuth.role;
+    badge.style.background=c+'22';
+    badge.style.color=c;
+    badge.style.border='1px solid '+c+'55';
+  } else {
+    badge.style.display='none';
+  }
+  const rt=document.getElementById('tb-roles');
+  if(rt) rt.style.display=myAuth.role==='superadmin'?'flex':'none';
+  const sb=document.getElementById('spawnBtn');
+  if(sb) sb.style.display=myAuth.level>=2?'block':'none';
+}
+</script>
+</body>
+</html>
